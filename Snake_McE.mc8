@@ -1,0 +1,653 @@
+***** DeedsMcE Project File *****
+* If you read this message, you need to install the last version of Deeds! *
+FVR 3
+SYS 1
+CPU 2
+FCK 2
+ROM 4
+RAM 4
+PIA 0
+PIB 1
+PIC 2
+PID 3
+PIE 4
+PIF 5
+PIG 6
+PIH 7
+POA 0
+POB 1
+POC 2
+POD 3
+POE 4
+POF 5
+POG 6
+POH 7
+INT 007 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 006 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 005 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 004 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 003 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 002 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 001 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 000 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+******* Project File END ********
+PORT_A EQU 00h
+PORT_C EQU 02h
+PORT_D EQU 03h
+SNAKE_END_PTR EQU 0E0FFh
+SNAKE_SIZE_PTR EQU 0E100h
+BTNS_PTR EQU 0E101h
+DIR_PTR EQU 0E102h
+RND_SEED_PTR EQU 0E103h
+
+
+
+LEFT  EQU 80h
+UP    EQU 40h
+RIGHT EQU 20h
+DOWN  EQU 10h
+
+
+	
+
+ORG 0
+DI
+LXI SP, 0
+JMP Start
+
+
+ORG 38h
+JMP INT
+
+
+	
+
+	ORG 100h
+;----------------------------------------------------
+;-                 Õ¿◊¿ÀŒ œ–Œ√–¿ÃÃ€                 -
+;----------------------------------------------------
+Start:
+
+
+;MVI A, 40h
+;STC
+;SUI 10h
+;STC
+;SBI 10h
+;STC
+;ADI 10h
+;STC
+;ACI 10h
+
+
+
+
+LXI H, BTNS_PTR
+MVI M, 0
+
+LXI H, DIR_PTR
+MVI M, RIGHT
+
+LXI H, RND_SEED_PTR
+MVI M, 0BBh
+
+LXI H, SNAKE_SIZE_PTR
+MVI M, 3
+
+LXI H, SNAKE_END_PTR
+MVI M, 88h
+
+DCX H
+MVI M, 89h
+
+DCX H
+MVI M, 8Ah
+
+EI
+
+CALL START_SCREEN
+
+
+
+;----------Œ—ÕŒ¬ÕŒ… ÷» À-----------------------------
+MAIN_LOOP:
+	CALL PRINT
+	CALL SHIFT
+	
+	
+	
+	jmp MAIN_LOOP
+;---------- ŒÕ≈÷ Œ—ÕŒ¬ÕŒ√Œ ÷» À¿---------------------
+	
+	
+	
+	
+	
+;----------------------------------------------------
+;-                     ‘”Õ ÷»»                      -   
+;----------------------------------------------------
+	
+;-----------Ù”Õ ÷»ﬂ Œ¡–¿¡Œ“ » œ–≈–€¬¿Õ»ﬂ-------------
+INT:
+	PUSH PSW
+	PUSH H
+	IN PORT_A ; A<-DATA
+	LXI H, BTNS_PTR
+	MOV M, A
+	POP H
+	POP PSW
+	EI
+	RET
+;----------- ŒÕ≈÷ ‘”Õ ÷»» INT------------------------
+
+	ORG 200h
+;-----------‘”Õ ÷»ﬂ ¬€¬Œƒ¿ —“–Œ » Õ¿ › –¿Õ------------------
+;---–≈√»—“–€ "¬" » "—" -> PORT "D" » "C"---
+LINE_PRINT:
+	PUSH PSW
+	MOV A, C
+	OUT PORT_C
+	MOV A, B
+	OUT PORT_D
+	POP PSW
+	RET
+;----------- ŒÕ≈÷ ‘”Õ ÷»» LINE_PRINT----------------------
+
+	;ORG 210h
+;-----------—ƒ¬»√ “≈À¿ «Ã≈… » » ƒŒ¡¿¬À≈Õ»≈ √ŒÀŒ¬€----
+SHIFT:
+	PUSH PSW
+	PUSH B
+	PUSH H
+	PUSH D
+ 
+	
+	LXI H, SNAKE_SIZE_PTR
+	MOV E, M
+	LXI B, SNAKE_END_PTR
+	MOV A, C
+	SUB E
+	MOV C, A
+	INR A
+	MOV H, B
+	MOV L, A
+	MOV D, M
+	CALL HEADSET
+	
+	MOV A, D
+	LXI H, RND_SEED_PTR
+	CMP M
+	JZ EAT
+	
+	LXI H, SNAKE_SIZE_PTR
+	MOV B, M	;”—“¿Õ¿¬À»¬¿≈Ã ¬ "B" ƒÀ»Õ” «Ã≈… »
+	LXI H, SNAKE_END_PTR
+	;------------------------÷» À —ƒ¬»√¿---------------------------
+	LOOP:
+		DCX H		
+		MOV C, M	;◊»“¿ﬁ »« ﬂ◊≈ »
+		INX H
+		MOV M, C	;«¿œ»—€¬¿ﬁ ¬ ﬂ◊≈… ” œŒ ¿ƒ–≈—” +1		
+		
+		DCX H
+		DCR B
+		JNZ LOOP	
+	;------------------------ ŒÕ≈÷ ÷» À¿ —ƒ¬»√¿---------------------
+	JMP NOT_EAT
+	
+	EAT:
+	LXI H, SNAKE_SIZE_PTR
+	INR M
+	CALL RANDOM
+	
+	NOT_EAT:
+	POP D
+	POP H
+	POP B
+	POP PSW
+	RET
+;----------- ŒÕ≈÷ ‘”Õ ÷»» SHIFT----------------------
+
+
+;---------------Ù”Õ ÷»ﬂ ¬€◊»—À≈Õ»ﬂ ÕŒ¬Œ… √ŒÀŒ¬€-------------
+;---–≈√»—“– D œŒÀŒ∆≈Õ»≈ —“¿–Œ… √ŒÀŒ¬€, –≈√»—“– BC ¿ƒ–≈— √ŒÀŒ¬€
+HEADSET:
+	PUSH B
+	LXI H, BTNS_PTR
+	MOV A, M
+	MOV B, A
+
+	LXI H, DIR_PTR
+	MOV C, M
+	
+	
+	CPI UP
+	JZ CHECK_UP
+
+	CPI RIGHT
+	JZ CHECK_RIGHT
+	
+	CPI DOWN
+	JZ CHECK_DOWN
+	
+	CPI LEFT
+	JZ CHECK_LEFT
+	
+	CHECK_UP:	; ÕŒœ ¿ ¬¬≈–’
+		MOV A, C
+		CPI DOWN	;Õ¿œ–¿¬À≈Õ»≈ ¬Õ»«
+		JZ CASE_DOWN	;Õ≈À‹«ﬂ, Õ¿œ–¿¬À≈Õ»≈ Õ≈ Ã≈Õﬂ≈Ã
+		MOV M, B	;ÃŒ∆ÕŒ, Ã≈Õﬂ≈Ã Õ¿œ–¿¬À≈Õ»≈
+		JMP CASE_UP
+	
+	CHECK_RIGHT:
+		MOV A, C
+		CPI LEFT
+		JZ CASE_LEFT
+		MOV M, B
+		JMP CASE_RIGHT
+	
+	CHECK_DOWN:
+		MOV A, C
+		CPI UP
+		JZ CASE_UP
+		MOV M, B
+		JMP CASE_DOWN
+	
+	CHECK_LEFT:
+		MOV A, C
+		CPI RIGHT
+		JZ CASE_RIGHT
+		MOV M, B
+		JMP CASE_LEFT
+
+
+	
+	
+	CASE_UP:
+		MOV A, D
+		ADI 10h
+		MOV D, A
+        		JC  GAME_OVER
+        		JMP CHECK_SELF_COLLISION
+		
+	CASE_RIGHT:
+		MOV A, D
+		INR A
+		MOV D, A
+		ANI 0Fh         
+        		JZ  GAME_OVER    
+        		JMP CHECK_SELF_COLLISION
+	
+	CASE_DOWN:
+		MOV A, D
+		ORA A		;œŒ“ŒÃ” ◊“Œ SUI » SBI ¬€◊»“¿ﬁ“ CY
+		SUI 10h
+		MOV D, A
+        		JC  GAME_OVER    
+        		JMP CHECK_SELF_COLLISION
+		
+	CASE_LEFT:
+		MOV A, D
+		DCR A
+		MOV D, A
+		ANI 0Fh
+        		CPI 0Fh         
+        		JZ  GAME_OVER
+        		JMP CHECK_SELF_COLLISION
+	
+	CHECK_SELF_COLLISION:
+		PUSH D
+		MOV A, D
+		CALL CHECK_SNAKE
+		MOV A, D
+		POP D	
+		ORA A
+		JNZ GAME_OVER	
+			
+	MOVE_SUCCESS:
+		POP B
+		MOV A, D
+		STAX B		
+		RET
+;--------------- ŒÕ≈÷ ‘”Õ ÷»» HEADSET--------------------------
+
+
+;--------------‘”Õ ÷»ﬂ Œ“Œ¡–¿∆≈Õ»ﬂ › –¿Õ¿------------
+PRINT:
+	PUSH PSW
+	PUSH B	;Œ“œ–¿¬ﬂ“—ﬂ ¬ œŒ–“€
+	PUSH D	;—◊»“¿≈“ »“≈–¿÷»» ÷» À¿
+	PUSH H
+	MVI A, 0FFh
+	MVI D, 16
+	LOOP_Y:
+		MVI E, 16
+		LXI B, 0
+		LOOP_X:
+		PUSH D
+		CALL CHECK_SNAKE
+		DCR D
+		POP D
+		JNZ SNAKE_NOT_FOUND
+		CALL CONV
+		JMP APPLE_NOT_FOUND
+	
+		SNAKE_NOT_FOUND:
+		PUSH D
+		CALL CHECK_APPLE
+		DCR D
+		POP D
+		JNZ APPLE_NOT_FOUND
+		CALL CONV
+		
+		APPLE_NOT_FOUND:
+		DCR A
+		DCR E
+		JNZ LOOP_X	
+	CALL LINE_PRINT
+	DCR D
+	JNZ LOOP_Y
+	
+	POP H
+	POP D
+	POP B
+	POP PSW
+	RET
+;-------------- ŒÕ≈÷ ‘”Õ ÷»» PRINT-------------------
+	
+
+;--------------Ù”Õ ÷»ﬂ ≈—“‹ À» ¬  ŒŒ–ƒ»Õ¿“≈ «Ã≈… ¿---
+;---–≈√»—“– A  ŒŒ–ƒ»Õ¿“¿ «Ã≈… ». –≈«”À‹“¿“ ¬ D
+CHECK_SNAKE:
+	PUSH B
+	PUSH H
+	MVI D, 0
+	LXI H, SNAKE_SIZE_PTR
+	MOV C, M
+	LXI H, SNAKE_END_PTR
+	LOOP_CHECK_SNAKE:
+		CMP M
+		JZ LOOP_CHECK_SNAKE_FOUND
+		DCX H
+		DCR C
+		JNZ LOOP_CHECK_SNAKE
+	JMP CHECK_SNAKE_END
+	LOOP_CHECK_SNAKE_FOUND:
+	INR D	
+	CHECK_SNAKE_END:
+	POP H
+	POP B
+	RET
+;-------------- ŒÕ≈÷ ‘”Õ ÷»» CHECK_SNAKE-------------------
+
+
+;--------------Ù”Õ ÷»ﬂ ≈—“‹ À» ¬  ŒŒ–ƒ»Õ¿“≈ ﬂ¡ÀŒ Œ---------
+;---–≈√»—“– A  ŒŒ–ƒ»Õ¿“¿. –≈«”À‹“¿“ ¬ D
+
+CHECK_APPLE:
+	PUSH B
+	PUSH H
+	MVI D, 0
+	LXI H, RND_SEED_PTR
+	CMP M
+	JNZ CHECK_APPLE_END
+	INR D
+	CHECK_APPLE_END:
+	POP H
+	POP B
+	RET
+;-------------- ŒÕ≈÷ ‘”Õ ÷»» CHECK_APPLE-------------------
+
+
+;--------------‘”Õ ÷»ﬂ œ–≈Œ¡–¿«Œ¬¿Õ»ﬂ 8¡»“->16œŒ«----------
+;---–≈√»—“– ≈ ƒ¬Œ»◊ -> BC œŒ«
+CONV:
+	PUSH PSW
+	PUSH D
+	PUSH H
+	LXI H, 8000h
+	MOV A, E
+	DCR A
+	ORA A
+	JZ SET_MASK
+		
+	MOV E, A
+	LOOP_MASK:
+		MOV A, H
+		RAR
+		MOV H, A
+		MOV A, L
+		RAR
+		MOV L, A
+	
+	
+		DCR E
+		JNZ LOOP_MASK
+
+	SET_MASK:
+	MOV A, B
+	ORA L
+	MOV B, A
+	MOV A, C
+	ORA H
+	MOV C, A
+		
+	POP H
+	POP D
+	POP PSW
+	RET
+;--------------- ŒÕ≈÷ ‘”Õ ÷»» CONV---------------------------
+
+
+;---------------‘”Õ ÷»ﬂ œŒÀ”◊≈Õ»ﬂ —À”◊¿…ÕŒ√Œ ◊»—À¿-----------
+RANDOM:
+	PUSH PSW
+	PUSH B
+	PUSH H
+	PUSH D
+	
+	RANDOM_LOOP:
+		LDA RND_SEED_PTR
+		RLC              
+		RLC              
+		ADI 0B3h         
+		XRI 0F7h         
+		STA RND_SEED_PTR
+	
+		CALL CHECK_SNAKE	
+		MOV A, D
+		ORA A
+		JNZ RANDOM_LOOP		; ÂÒÎË Á‡ÌˇÚÓ ó „ÂÌÂËÛÂÏ Á‡ÌÓ‚Ó
+	
+	POP D
+	POP H
+	POP B
+	POP PSW
+	RET
+;--------------- ŒÕ≈÷ ‘”Õ ÷»» RANDOM-------------------------;--------------- ŒÕ≈÷ ‘”Õ ÷»» RANDOM-------------------------
+
+
+;---------------Ù”Õ ÷»ﬂ Œ◊»—“ » › –¿Õ¿-----------------------
+CLS:
+	PUSH B
+	PUSH PSW
+	MVI A, 16
+	LP:
+		LXI B, 0
+		CALL LINE_PRINT
+		DCR A
+		JNZ LP
+	POP PSW
+	POP B
+	RET
+;--------------- ŒÕ≈÷ ‘”Õ ÷»» CLS---------------------------
+	
+
+GAME_OVER:
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+	
+	MVI C, 01111111b
+	MVI B, 11111110b
+	CALL LINE_PRINT
+	
+	MVI C, 01000000b
+	MVI B, 00000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01001100b
+	MVI B, 00110010b
+	CALL LINE_PRINT
+	
+	MVI C, 01001100b
+	MVI B, 00110010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000000b
+	MVI B, 00000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000001b
+	MVI B, 10000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000001b
+	MVI B, 10000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000001b
+	MVI B, 10000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000001b
+	MVI B, 10000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000000b
+	MVI B, 00000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000100b
+	MVI B, 00100010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000001b
+	MVI B, 10000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01000001b
+	MVI B, 10000010b
+	CALL LINE_PRINT
+	
+	MVI C, 01111111b
+	MVI B, 11111110b
+	CALL LINE_PRINT
+	
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+	
+	HLT
+	JMP GAME_OVER
+	
+
+;--------------‘”Õ ÷»ﬂ —“¿–“Œ¬Œ√Œ › –¿Õ¿-------------
+START_SCREEN:
+	PUSH PSW 
+	PUSH H
+	PUSH B
+	
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+
+	MVI C, 00111100b
+	MVI B, 00111100b
+	CALL LINE_PRINT
+
+	MVI C, 00100000b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00100000b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00100000b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00100000b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00101100b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00100100b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00100100b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00100100b
+	MVI B, 00100100b
+	CALL LINE_PRINT
+
+	MVI C, 00111100b
+	MVI B, 00111100b
+	CALL LINE_PRINT
+
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+	
+	MVI C, 00000000b
+	MVI B, 00000000b
+	CALL LINE_PRINT
+	
+	MVI E, 0
+	WAIT_KEY:
+		LXI H, BTNS_PTR
+		MOV A, M
+		INR E
+		ORA A		
+		JZ  WAIT_KEY	
+	MVI M, RIGHT
+	
+	LXI H, RND_SEED_PTR
+	MOV M, E
+	CALL RANDOM
+
+	POP B
+	POP H
+	POP PSW
+	RET
+;-------------- ŒÕ≈÷ ‘”Õ ÷»» START_SCREEN------------
+
+
+
+
+
+
+
+
+
+
